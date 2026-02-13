@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeView - Epilepsy Filter</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+        :root {
+            --bg-dark: #0a0e17;
+            --bg-card: #141921;
+            --accent-safe: #4ade80;
+            --accent-warning: #fbbf24;
+            --accent-danger: #f87171;
+            --text-primary: #e5e7eb;
+            --text-secondary: #9ca3af;
+            --border: #1f2937;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem;
+            background-image:
+                radial-gradient(circle at 20% 30%, rgba(74, 222, 128, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(251, 191, 36, 0.03) 0%, transparent 50%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 3rem;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--accent-safe), var(--accent-warning));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .warning-banner {
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(248, 113, 113, 0.1));
+            border: 1px solid var(--accent-warning);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: slideDown 0.6s ease-out 0.1s both;
+        }
+
+        .warning-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            animation: fadeIn 0.6s ease-out 0.2s both;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-safe);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-icon {
+            font-size: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .input-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .file-upload {
+            position: relative;
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(74, 222, 128, 0.02);
+        }
+
+        .file-upload:hover {
+            border-color: var(--accent-safe);
+            background: rgba(74, 222, 128, 0.05);
+        }
+
+        .file-upload.dragover {
+            border-color: var(--accent-safe);
+            background: rgba(74, 222, 128, 0.1);
+        }
+
+        .file-upload input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+            opacity: 0.5;
+        }
+
+        input[type="text"], input[type="url"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus, input[type="url"]:focus {
+            outline: none;
+            border-color: var(--accent-safe);
+        }
+
+        .slider-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .slider-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            color: var(--accent-safe);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-dark);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--accent-safe);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: var(--accent-safe);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .video-preview {
+            grid-column: 1 / -1;
+            min-height: 400px;
+        }
+
+        .video-container {
+            position: relative;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        canvas {
+            display: none;
+        }
+
+        .video-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+        }
+
+        .placeholder-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        button {
+            flex: 1;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent-safe);
+            color: #000;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(74, 222, 128, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            border-color: var(--accent-safe);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .processing-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 14, 23, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .processing-overlay.active {
+            display: flex;
+        }
+
+        .processing-content {
+            text-align: center;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--border);
+            border-top-color: var(--accent-safe);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1.5rem;
+        }
+
+        .progress-bar {
+            width: 300px;
+            height: 8px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 1rem auto;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-safe), var(--accent-warning));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg-dark);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-safe);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 968px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>SafeView</h1>
+            <p class="subtitle">Epilepsy-safe video filter &bull; Reduce flashes and extreme contrast</p>
+        </header>
+
+        <div class="warning-banner">
+            <div class="warning-icon">&#9888;&#65039;</div>
+            <div>
+                <strong>Medical Notice:</strong> This tool reduces photosensitive triggers but cannot guarantee complete safety. If you have photosensitive epilepsy, consult with a medical professional before watching any video content.
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">&#128193;</div>
+                    <div class="card-title">Video Source</div>
+                </div>
+
+                <div class="input-section">
+                    <label class="input-label">Upload Local File</label>
+                    <div class="file-upload" id="fileUpload">
+                        <input type="file" accept="video/*" id="fileInput">
+                        <div class="upload-icon">&#128249;</div>
+                        <div>Drop MP4/WebM file here or click to browse</div>
+                        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                            Supports MP4, WebM, AVI, MOV
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-section">
+                    <label class="input-label">Or Enter Video URL</label>
+                    <input type="url" id="videoUrl" placeholder="https://example.com/video.mp4">
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                        Note: Netflix/streaming sites require screen recording due to DRM protection
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">&#127899;&#65039;</div>
+                    <div class="card-title">Filter Settings</div>
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <label class="input-label" style="margin: 0;">Flash Reduction</label>
+                        <span class="slider-value" id="flashValue">70%</span>
+                    </div>
+                    <input type="range" id="flashReduction" min="0" max="100" value="70">
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                        Reduces sudden brightness changes
+                    </div>
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <label class="input-label" style="margin: 0;">Contrast Limit</label>
+                        <span class="slider-value" id="contrastValue">60%</span>
+                    </div>
+                    <input type="range" id="contrastLimit" min="0" max="100" value="60">
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                        Limits extreme dark-to-light differences
+                    </div>
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <label class="input-label" style="margin: 0;">Smoothing</label>
+                        <span class="slider-value" id="smoothingValue">50%</span>
+                    </div>
+                    <input type="range" id="smoothing" min="0" max="100" value="50">
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                        Temporal smoothing between frames
+                    </div>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="flashCount">0</div>
+                        <div class="stat-label">Flashes Detected</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="reductionPercent">0%</div>
+                        <div class="stat-label">Reduced</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="processingTime">0s</div>
+                        <div class="stat-label">Process Time</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card video-preview">
+                <div class="card-header">
+                    <div class="card-icon">&#127916;</div>
+                    <div class="card-title">Preview</div>
+                </div>
+
+                <div class="video-container">
+                    <video id="videoPlayer" controls></video>
+                    <canvas id="canvas"></canvas>
+                    <div class="video-placeholder" id="placeholder">
+                        <div class="placeholder-icon">&#128250;</div>
+                        <div>Load a video to begin</div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn-primary" id="processBtn" disabled>Apply Filter</button>
+                    <button class="btn-secondary" id="downloadBtn" disabled>Download Filtered Video</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="processing-overlay" id="processingOverlay">
+        <div class="processing-content">
+            <div class="spinner"></div>
+            <h2>Processing Video...</h2>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p style="color: var(--text-secondary); margin-top: 1rem;">
+                Analyzing frames and applying safety filters
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Elements
+        const fileInput = document.getElementById('fileInput');
+        const fileUpload = document.getElementById('fileUpload');
+        const videoUrl = document.getElementById('videoUrl');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const placeholder = document.getElementById('placeholder');
+        const processBtn = document.getElementById('processBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const processingOverlay = document.getElementById('processingOverlay');
+        const progressFill = document.getElementById('progressFill');
+
+        // Sliders
+        const flashReduction = document.getElementById('flashReduction');
+        const contrastLimit = document.getElementById('contrastLimit');
+        const smoothing = document.getElementById('smoothing');
+        const flashValue = document.getElementById('flashValue');
+        const contrastValue = document.getElementById('contrastValue');
+        const smoothingValue = document.getElementById('smoothingValue');
+
+        // Stats
+        const flashCount = document.getElementById('flashCount');
+        const reductionPercent = document.getElementById('reductionPercent');
+        const processingTime = document.getElementById('processingTime');
+
+        let currentVideo = null;
+        let processedBlob = null;
+        let previousFrameBrightness = null;
+        let detectedFlashes = 0;
+
+        // Update slider values
+        flashReduction.addEventListener('input', (e) => flashValue.textContent = e.target.value + '%');
+        contrastLimit.addEventListener('input', (e) => contrastValue.textContent = e.target.value + '%');
+        smoothing.addEventListener('input', (e) => smoothingValue.textContent = e.target.value + '%');
+
+        // File upload handling
+        fileInput.addEventListener('change', handleFileSelect);
+        fileUpload.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUpload.classList.add('dragover');
+        });
+        fileUpload.addEventListener('dragleave', () => {
+            fileUpload.classList.remove('dragover');
+        });
+        fileUpload.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUpload.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            }
+        });
+
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            if (file) {
+                loadVideo(URL.createObjectURL(file));
+            }
+        }
+
+        // URL input handling
+        videoUrl.addEventListener('change', () => {
+            if (videoUrl.value) {
+                loadVideo(videoUrl.value);
+            }
+        });
+
+        function loadVideo(src) {
+            currentVideo = src;
+            videoPlayer.src = src;
+            placeholder.style.display = 'none';
+            videoPlayer.style.display = 'block';
+            processBtn.disabled = false;
+            downloadBtn.disabled = true;
+            resetStats();
+        }
+
+        function resetStats() {
+            detectedFlashes = 0;
+            flashCount.textContent = '0';
+            reductionPercent.textContent = '0%';
+            processingTime.textContent = '0s';
+        }
+
+        // Calculate brightness from pixel data
+        function calculateBrightness(imageData) {
+            const data = imageData.data;
+            let sum = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                // Calculate perceived brightness using luminosity formula
+                sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            }
+            return sum / (data.length / 4);
+        }
+
+        // Apply epilepsy filter to image data
+        function applyEpilepsyFilter(imageData, settings) {
+            const data = imageData.data;
+            const flashThreshold = (100 - settings.flashReduction) / 100;
+            const contrastFactor = settings.contrastLimit / 100;
+            const smoothingFactor = settings.smoothing / 100;
+
+            // Calculate current frame brightness
+            const currentBrightness = calculateBrightness(imageData);
+
+            // Detect flash (sudden brightness change)
+            let isFlash = false;
+            if (previousFrameBrightness !== null) {
+                const brightnessChange = Math.abs(currentBrightness - previousFrameBrightness) / 255;
+                if (brightnessChange > flashThreshold * 0.5) {
+                    isFlash = true;
+                    detectedFlashes++;
+                }
+            }
+
+            // Process each pixel
+            for (let i = 0; i < data.length; i += 4) {
+                let r = data[i];
+                let g = data[i + 1];
+                let b = data[i + 2];
+
+                // Calculate pixel brightness
+                const pixelBrightness = 0.299 * r + 0.587 * g + 0.114 * b;
+
+                // Apply contrast limiting
+                const avgBrightness = 128;
+                r = avgBrightness + (r - avgBrightness) * (1 - contrastFactor * 0.5);
+                g = avgBrightness + (g - avgBrightness) * (1 - contrastFactor * 0.5);
+                b = avgBrightness + (b - avgBrightness) * (1 - contrastFactor * 0.5);
+
+                // If flash detected, reduce extreme brightness
+                if (isFlash) {
+                    const reduction = flashThreshold;
+                    r = Math.min(r * reduction, 200);
+                    g = Math.min(g * reduction, 200);
+                    b = Math.min(b * reduction, 200);
+                }
+
+                // Apply temporal smoothing
+                if (previousFrameBrightness !== null && smoothingFactor > 0) {
+                    const targetBrightness = previousFrameBrightness * smoothingFactor + pixelBrightness * (1 - smoothingFactor);
+                    const ratio = targetBrightness / (pixelBrightness || 1);
+                    r *= ratio;
+                    g *= ratio;
+                    b *= ratio;
+                }
+
+                // Clamp values
+                data[i] = Math.max(0, Math.min(255, r));
+                data[i + 1] = Math.max(0, Math.min(255, g));
+                data[i + 2] = Math.max(0, Math.min(255, b));
+            }
+
+            previousFrameBrightness = currentBrightness;
+            return imageData;
+        }
+
+        // Process video
+        processBtn.addEventListener('click', async () => {
+            processingOverlay.classList.add('active');
+            const startTime = Date.now();
+            previousFrameBrightness = null;
+            detectedFlashes = 0;
+
+            const settings = {
+                flashReduction: parseInt(flashReduction.value),
+                contrastLimit: parseInt(contrastLimit.value),
+                smoothing: parseInt(smoothing.value) / 100
+            };
+
+            try {
+                await processVideoFrames(settings);
+                const endTime = Date.now();
+                const processingTimeSeconds = ((endTime - startTime) / 1000).toFixed(1);
+
+                processingTime.textContent = processingTimeSeconds + 's';
+                flashCount.textContent = detectedFlashes.toString();
+
+                const reduction = Math.min(100, Math.round((detectedFlashes * settings.flashReduction) / 10));
+                reductionPercent.textContent = reduction + '%';
+
+                downloadBtn.disabled = false;
+            } catch (error) {
+                alert('Error processing video: ' + error.message);
+            } finally {
+                processingOverlay.classList.remove('active');
+            }
+        });
+
+        async function processVideoFrames(settings) {
+            return new Promise((resolve, reject) => {
+                const video = document.createElement('video');
+                video.src = currentVideo;
+                video.muted = true;
+
+                video.addEventListener('loadedmetadata', async () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+
+                    const stream = canvas.captureStream(30);
+                    const mediaRecorder = new MediaRecorder(stream, {
+                        mimeType: 'video/webm;codecs=vp8',
+                        videoBitsPerSecond: 2500000
+                    });
+
+                    const chunks = [];
+                    mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        processedBlob = new Blob(chunks, { type: 'video/webm' });
+                        videoPlayer.src = URL.createObjectURL(processedBlob);
+                        resolve();
+                    };
+
+                    mediaRecorder.start();
+                    video.play();
+
+                    const frameInterval = 1000 / 30; // 30 fps
+                    let lastFrameTime = 0;
+
+                    const processFrame = (currentTime) => {
+                        if (video.paused || video.ended) {
+                            mediaRecorder.stop();
+                            return;
+                        }
+
+                        if (currentTime - lastFrameTime >= frameInterval) {
+                            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                            const filtered = applyEpilepsyFilter(imageData, settings);
+                            ctx.putImageData(filtered, 0, 0);
+
+                            // Update progress
+                            const progress = (video.currentTime / video.duration) * 100;
+                            progressFill.style.width = progress + '%';
+
+                            lastFrameTime = currentTime;
+                        }
+
+                        requestAnimationFrame(processFrame);
+                    };
+
+                    requestAnimationFrame(processFrame);
+                });
+
+                video.addEventListener('error', (e) => reject(new Error('Video loading failed')));
+            });
+        }
+
+        // Download processed video
+        downloadBtn.addEventListener('click', () => {
+            if (processedBlob) {
+                const url = URL.createObjectURL(processedBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'filtered-video.webm';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        });
+    </script>
+</body>
+</html>
