@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Filling Rectangles with Rods</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Georgia, 'Times New Roman', serif;
+      background: linear-gradient(160deg, #dbeafe 0%, #dcfce7 100%);
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+      color: #1e293b;
+    }
+
+    .app { max-width: 680px; margin: 0 auto; }
+
+    /* ── Header ── */
+    header { text-align: center; margin-bottom: 22px; }
+
+    header h1 {
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      color: #1d4ed8;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    header p { color: #475569; font-size: 0.95rem; }
+
+    /* ── Legend ── */
+    .legend {
+      background: white;
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    .legend-title {
+      font-size: 0.78rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .legend-rod-visual {
+      height: 22px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+      border: 2px solid;
+      padding: 0 6px;
+    }
+
+    /* ── Exercise card ── */
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .ex-label {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: #1d4ed8;
+    }
+
+    .dots { display: flex; gap: 7px; }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      transition: background 0.3s;
+    }
+
+    .dot.active { background: #1d4ed8; }
+
+    .ex-desc {
+      font-size: 1rem;
+      color: #475569;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    /* ── Canvas + dimension labels ── */
+    .canvas-section {
+      margin-bottom: 20px;
+    }
+
+    .canvas-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .dim-label-side {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 0.8rem;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .dim-arrow {
+      color: #94a3b8;
+      font-size: 0.7rem;
+    }
+
+    .canvas-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dim-label-bottom {
+      font-size: 0.8rem;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    canvas {
+      display: block;
+      border-radius: 4px;
+    }
+
+    /* ── Fill Buttons ── */
+    .fill-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-bottom: 18px;
+    }
+
+    .fill-btn {
+      flex: 1;
+      min-width: 120px;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .fill-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+    }
+
+    .fill-btn:active:not(:disabled) { transform: translateY(0); }
+
+    .fill-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .fill-btn.white-btn {
+      background: #f1ece0;
+      color: #555;
+      border: 2px solid #c4b89a;
+    }
+
+    .fill-btn.red-btn { background: #ef4444; color: white; }
+    .fill-btn.green-btn { background: #22c55e; color: white; }
+
+    .fill-btn.clear-btn {
+      background: #e2e8f0;
+      color: #64748b;
+      flex: 0 1 auto;
+      min-width: auto;
+    }
+
+    .fill-btn.active-fill {
+      box-shadow: 0 0 0 3px #3b82f6;
+    }
+
+    /* ── Results ── */
+    .results {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 14px 16px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .results-title {
+      font-size: 0.78rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.95rem;
+    }
+
+    .result-row:last-child { border-bottom: none; }
+
+    .result-row.hidden { display: none; }
+
+    .result-symbol { font-size: 1.15rem; width: 22px; text-align: center; flex-shrink: 0; }
+
+    .result-count {
+      font-size: 1.4rem;
+      font-weight: bold;
+      min-width: 40px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .result-count.blank { color: #cbd5e1; }
+    .result-count.revealed { color: #1e293b; animation: popIn 0.3s ease; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* ── Navigation ── */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .nav-btn {
+      background: #1d4ed8;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .nav-btn:hover:not(:disabled) { background: #1e40af; }
+    .nav-btn:disabled { background: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
+
+    .nav-progress { color: #64748b; font-size: 0.9rem; }
+
+    /* ── Celebration overlay ── */
+    .celebration {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .celebration.show { display: flex; }
+
+    .celebration-box {
+      background: white;
+      border-radius: 20px;
+      padding: 36px 40px;
+      text-align: center;
+      max-width: 360px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: slideUp 0.4s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .celebration-box h2 { font-size: 1.6rem; color: #16a34a; margin-bottom: 10px; }
+    .celebration-box p { color: #475569; margin-bottom: 20px; line-height: 1.6; }
+
+    .celebration-btn {
+      background: #16a34a;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .celebration-btn:hover { background: #15803d; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>Filling Rectangles with Rods</h1>
+    <p>See how many rods of each color are needed to fill each rectangle!</p>
+  </header>
+
+  <div class="legend">
+    <div class="legend-title">Rod Key</div>
+    <div class="legend-items">
+      <div class="legend-item">
+        <div class="legend-rod-visual" style="background:#f1ece0;border-color:#c4b89a;color:#555;width:22px">○</div>
+        <span>White rod = 1 cm</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-rod-visual" style="background:#ef4444;border-color:#b91c1c;color:white;width:44px">△</div>
+        <span>Red rod = 2 cm</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-rod-visual" style="background:#22c55e;border-color:#15803d;color:white;width:66px">□</div>
+        <span>Green rod = 3 cm</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="card">
+    <div class="card-header">
+      <span class="ex-label" id="exLabel">Exercise 1</span>
+      <div class="dots" id="dots"></div>
+    </div>
+
+    <p class="ex-desc" id="exDesc"></p>
+
+    <div class="canvas-section">
+      <div class="canvas-row">
+        <div class="dim-label-side" id="dimSide"></div>
+        <div class="canvas-col">
+          <canvas id="rectCanvas"></canvas>
+          <div class="dim-label-bottom" id="dimBottom"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fill-buttons" id="fillButtons">
+      <button class="fill-btn white-btn" id="btnWhite" onclick="fillWith('white')">○ White Rods</button>
+      <button class="fill-btn red-btn"   id="btnRed"   onclick="fillWith('red')">△ Red Rods</button>
+      <button class="fill-btn green-btn" id="btnGreen" onclick="fillWith('green')">□ Green Rods</button>
+      <button class="fill-btn clear-btn"               onclick="clearFill()">✕ Clear</button>
+    </div>
+
+    <div class="results">
+      <div class="results-title">Rods needed to fill the rectangle:</div>
+      <div class="result-row" id="rowWhite">
+        <span class="result-symbol">○</span>
+        <span class="result-count blank" id="cntWhite">—</span>
+        <span>white rods will fill the rectangle.</span>
+      </div>
+      <div class="result-row" id="rowRed">
+        <span class="result-symbol">△</span>
+        <span class="result-count blank" id="cntRed">—</span>
+        <span>red rods will fill the rectangle.</span>
+      </div>
+      <div class="result-row hidden" id="rowGreen">
+        <span class="result-symbol">□</span>
+        <span class="result-count blank" id="cntGreen">—</span>
+        <span>green rods will fill the rectangle.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>← Previous</button>
+    <span class="nav-progress" id="navProg">1 of 3</span>
+    <button class="nav-btn" id="nextBtn" onclick="navigate(1)">Next →</button>
+  </div>
+
+</div>
+
+<!-- Celebration modal -->
+<div class="celebration" id="celebration">
+  <div class="celebration-box">
+    <h2>Great work!</h2>
+    <p id="celebText"></p>
+    <button class="celebration-btn" onclick="closeCelebration()">Keep going!</button>
+  </div>
+</div>
+
+<script>
+// ── Data ────────────────────────────────────────────────────────────────
+const EXERCISES = [
+  {
+    label:  'Exercise 1',
+    length: 4,
+    width:  3,
+    rods:   ['white', 'red'],           // green doesn't divide 4 evenly
+  },
+  {
+    label:  'Exercise 2',
+    length: 6,
+    width:  3,
+    rods:   ['white', 'red', 'green'],
+  },
+  {
+    label:  'Exercise 3',
+    length: 6,
+    width:  4,
+    rods:   ['white', 'red', 'green'],
+  },
+];
+
+const ROD_DEF = {
+  white: { size: 1, fill: '#f1ece0', stroke: '#c4b89a', symbol: '○', textColor: '#666' },
+  red:   { size: 2, fill: '#ef4444', stroke: '#b91c1c', symbol: '△', textColor: '#fff' },
+  green: { size: 3, fill: '#22c55e', stroke: '#15803d', symbol: '□', textColor: '#fff' },
+};
+
+// Pixels per cm — responsive
+function cellSize() {
+  const availW = Math.min(window.innerWidth - 80, 620);
+  return Math.min(50, Math.floor(availW / 8));
+}
+
+// ── State ────────────────────────────────────────────────────────────────
+let currentIdx   = 0;
+let activeFill   = new Array(EXERCISES.length).fill(null);
+let revealedCounts = EXERCISES.map(() => ({}));
+
+// ── Render ───────────────────────────────────────────────────────────────
+function render() {
+  const ex = EXERCISES[currentIdx];
+  const fill = activeFill[currentIdx];
+  const CELL = cellSize();
+
+  // Header
+  document.getElementById('exLabel').textContent = ex.label;
+  renderDots();
+
+  // Description
+  document.getElementById('exDesc').innerHTML =
+    `This rectangle is <strong>${ex.length} cm</strong> long and <strong>${ex.width} cm</strong> wide.`;
+
+  // Dimension labels
+  document.getElementById('dimBottom').innerHTML =
+    `<span class="dim-arrow">←</span> ${ex.length} cm <span class="dim-arrow">→</span>`;
+  document.getElementById('dimSide').innerHTML =
+    `<span class="dim-arrow">↑</span>&nbsp;${ex.width} cm&nbsp;<span class="dim-arrow">↓</span>`;
+
+  // Canvas
+  const canvas = document.getElementById('rectCanvas');
+  canvas.width  = ex.length * CELL;
+  canvas.height = ex.width  * CELL;
+  drawCanvas(fill, CELL);
+
+  // Buttons
+  document.getElementById('btnWhite').disabled = !ex.rods.includes('white');
+  document.getElementById('btnRed').disabled   = !ex.rods.includes('red');
+  document.getElementById('btnGreen').disabled = !ex.rods.includes('green');
+
+  // Highlight active fill button
+  ['white','red','green'].forEach(t => {
+    document.getElementById('btn' + t[0].toUpperCase() + t.slice(1))
+      .classList.toggle('active-fill', fill === t);
+  });
+
+  // Show/hide green result row
+  document.getElementById('rowGreen').classList.toggle('hidden', !ex.rods.includes('green'));
+
+  // Counts
+  updateCountDisplay();
+
+  // Nav
+  document.getElementById('prevBtn').disabled = currentIdx === 0;
+  document.getElementById('nextBtn').disabled = currentIdx === EXERCISES.length - 1;
+  document.getElementById('navProg').textContent = `${currentIdx + 1} of ${EXERCISES.length}`;
+}
+
+function renderDots() {
+  document.getElementById('dots').innerHTML = EXERCISES.map((_, i) =>
+    `<div class="dot${i === currentIdx ? ' active' : ''}"></div>`
+  ).join('');
+}
+
+// ── Canvas drawing ───────────────────────────────────────────────────────
+function drawCanvas(fillType, CELL) {
+  const ex     = EXERCISES[currentIdx];
+  const canvas = document.getElementById('rectCanvas');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+
+  // Rods
+  if (fillType) {
+    const rod = ROD_DEF[fillType];
+    const perRow = ex.length / rod.size;
+
+    for (let row = 0; row < ex.width; row++) {
+      for (let r = 0; r < perRow; r++) {
+        const x = r * rod.size * CELL;
+        const y = row * CELL;
+        const rw = rod.size * CELL;
+        const rh = CELL;
+
+        // Rod body
+        ctx.fillStyle = rod.fill;
+        roundRect(ctx, x + 2, y + 2, rw - 4, rh - 4, 4);
+        ctx.fill();
+
+        // Rod border
+        ctx.strokeStyle = rod.stroke;
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, x + 2, y + 2, rw - 4, rh - 4, 4);
+        ctx.stroke();
+
+        // Symbol
+        const fontSize = Math.max(10, Math.min(rw * 0.35, rh * 0.5, 20));
+        ctx.fillStyle = rod.textColor;
+        ctx.font = `${fontSize}px Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(rod.symbol, x + rw / 2, y + rh / 2);
+      }
+    }
+  }
+
+  // Grid lines
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x <= ex.length; x++) {
+    ctx.beginPath(); ctx.moveTo(x * CELL, 0); ctx.lineTo(x * CELL, H); ctx.stroke();
+  }
+  for (let y = 0; y <= ex.width; y++) {
+    ctx.beginPath(); ctx.moveTo(0, y * CELL); ctx.lineTo(W, y * CELL); ctx.stroke();
+  }
+
+  // Outer border
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ── Fill actions ─────────────────────────────────────────────────────────
+function fillWith(type) {
+  const ex  = EXERCISES[currentIdx];
+  const rod = ROD_DEF[type];
+  const count = (ex.length / rod.size) * ex.width;
+
+  activeFill[currentIdx]            = type;
+  revealedCounts[currentIdx][type]  = count;
+
+  render();
+  checkAllRevealed();
+}
+
+function clearFill() {
+  activeFill[currentIdx] = null;
+  render();
+}
+
+function updateCountDisplay() {
+  const counts = revealedCounts[currentIdx];
+
+  ['white', 'red', 'green'].forEach(t => {
+    const el = document.getElementById('cnt' + t[0].toUpperCase() + t.slice(1));
+    if (counts[t] !== undefined) {
+      el.textContent = counts[t];
+      el.className = 'result-count revealed';
+    } else {
+      el.textContent = '—';
+      el.className = 'result-count blank';
+    }
+  });
+}
+
+function checkAllRevealed() {
+  const ex     = EXERCISES[currentIdx];
+  const counts = revealedCounts[currentIdx];
+  const allDone = ex.rods.every(r => counts[r] !== undefined);
+
+  if (!allDone) return;
+
+  const summary = ex.rods.map(r => {
+    const rod = ROD_DEF[r];
+    return `${rod.symbol} ${counts[r]} ${r} rod${counts[r] !== 1 ? 's' : ''}`;
+  }).join(', ');
+
+  document.getElementById('celebText').innerHTML =
+    `You filled the ${ex.length}×${ex.width} cm rectangle!<br><br>` +
+    `<strong>${summary}</strong><br><br>` +
+    `Notice how smaller rods need <em>more</em> pieces to fill the same space.`;
+
+  document.getElementById('celebration').classList.add('show');
+}
+
+function closeCelebration() {
+  document.getElementById('celebration').classList.remove('show');
+}
+
+// ── Navigation ───────────────────────────────────────────────────────────
+function navigate(dir) {
+  const next = currentIdx + dir;
+  if (next < 0 || next >= EXERCISES.length) return;
+  currentIdx = next;
+  render();
+}
+
+// ── Init & resize ────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  drawCanvas(activeFill[currentIdx], cellSize());
+});
+
+render();
+</script>
+</body>
+</html>
